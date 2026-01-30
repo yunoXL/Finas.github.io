@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flow - Central</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --tag-bg: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* --- TELA INICIAL (MENU PRINCIPAL) --- */
+        #main-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .menu-card {
+            background: var(--card);
+            padding: 40px 20px;
+            border-radius: 25px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+        }
+
+        .menu-card h2 { margin: 0; color: var(--text); }
+        .menu-card i { font-size: 2rem; display: block; margin-bottom: 10px; }
+        .card-finance { background: var(--primary); color: white !important; }
+        .card-finance h2 { color: white; }
+        .disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* --- AREA DE FINANÇAS --- */
+        #finance-app { display: none; padding: 20px; }
+        
+        header { text-align: center; padding: 10px 0; }
+        
+        /* Título clicável para voltar */
+        .clickable-title { 
+            color: var(--primary); 
+            cursor: pointer; 
+            display: inline-block;
+            transition: opacity 0.2s;
+        }
+        .clickable-title:hover { opacity: 0.7; }
+
+        .months-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; max-width: 1000px; margin: 20px auto; }
+        .month-card { background: var(--card); padding: 25px; border-radius: 20px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.2s; font-weight: 600; }
+        .month-card:hover { transform: scale(1.05); background: var(--primary); color: white; }
+
+        #month-detail { display: none; max-width: 900px; margin: 0 auto; }
+        .layout-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        @media (max-width: 768px) { .layout-grid { grid-template-columns: 1fr; } .menu-grid { grid-template-columns: 1fr; } }
+
+        .summary-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .card { background: var(--card); padding: 15px; border-radius: 15px; text-align: center; }
+        .card.in { color: var(--success); } .card.out { color: var(--danger); } .card.balance { background: var(--primary); color: white; }
+        
+        .form-box { background: var(--card); padding: 20px; border-radius: 20px; margin-bottom: 20px; }
+        input, select, .add-btn { width: 100%; padding: 10px; margin: 5px 0; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; }
+        .add-btn { background: var(--primary); color: white; border: none; font-weight: bold; cursor: pointer; }
+        
+        .transaction-item { display: flex; justify-content: space-between; align-items: center; background: var(--card); padding: 12px; margin-bottom: 8px; border-radius: 12px; border-left: 5px solid #ddd; }
+        .btn-del { background: #fee2e2; color: var(--danger); border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        .t-cat { font-size: 0.7rem; background: #eee; padding: 2px 6px; border-radius: 4px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu">
+        <h1 style="margin-bottom: 40px; color: var(--primary); font-size: 3rem;">Flow</h1>
+        <div class="menu-grid">
+            <div class="menu-card card-finance" onclick="goToFinance()">
+                <span>💰</span>
+                <h2>Finanças</h2>
+            </div>
+            <div class="menu-card disabled">
+                <span>📅</span>
+                <h2>Agenda</h2>
+            </div>
+            <div class="menu-card disabled">
+                <span>📝</span>
+                <h2>Notas</h2>
+            </div>
+            <div class="menu-card disabled">
+                <span>⚙️</span>
+                <h2>Configurações</h2>
+            </div>
+        </div>
+    </div>
+
+    <div id="finance-app">
+        <header>
+            <h1 class="clickable-title" onclick="goToHome()">Flow Finanças</h1>
+        </header>
+
+        <div id="finance-home">
+            <div class="months-grid" id="months-grid"></div>
+        </div>
+
+        <div id="month-detail">
+            <button onclick="backToFinanceHome()" style="background:none; border:none; color:var(--primary); cursor:pointer; font-weight:bold; margin-bottom:10px;">← Voltar aos meses</button>
+            <h2 id="current-month-title">Mês</h2>
+
+            <div class="summary-cards">
+                <div class="card in"><b>Entradas</b><div id="total-in">R$ 0,00</div></div>
+                <div class="card out"><b>Gastos</b><div id="total-out">R$ 0,00</div></div>
+                <div class="card balance"><b>Saldo</b><div id="total-balance">R$ 0,00</div></div>
+            </div>
+
+            <div class="layout-grid">
+                <div class="left-col">
+                    <div class="form-box">
+                        <h3>Novo Registro</h3>
+                        <input type="text" id="desc" placeholder="Descrição">
+                        <input type="number" id="val" placeholder="Valor R$">
+                        <select id="cat">
+                            <option value="Outros">Outros</option>
+                            <option value="Casa">Casa</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Salário">Salário</option>
+                        </select>
+                        <select id="type">
+                            <option value="out">Gasto (-)</option>
+                            <option value="in">Entrada (+)</option>
+                        </select>
+                        <button class="add-btn" onclick="addTransaction()">Adicionar</button>
+                    </div>
+                    <div style="background:white; border-radius:20px; padding:15px; height: 200px;">
+                        <canvas id="financeChart"></canvas>
+                    </div>
+                </div>
+                <div class="right-col">
+                    <h3>Histórico</h3>
+                    <div id="transaction-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const months = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        let currentMonth = "";
+        let db = JSON.parse(localStorage.getItem('flow_db')) || {};
+        let myChart = null;
+
+        function goToFinance() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('finance-app').style.display = 'block';
+            backToFinanceHome(); // Garante que comece na grade de meses
+            renderMonths();
+        }
+
+        function goToHome() {
+            document.getElementById('main-menu').style.display = 'flex';
+            document.getElementById('finance-app').style.display = 'none';
+        }
+
+        function showMonth(month) {
+            currentMonth = month;
+            document.getElementById('finance-home').style.display = 'none';
+            document.getElementById('month-detail').style.display = 'block';
+            document.getElementById('current-month-title').innerText = month;
+            renderTransactions();
+        }
+
+        function backToFinanceHome() {
+            document.getElementById('finance-home').style.display = 'block';
+            document.getElementById('month-detail').style.display = 'none';
+        }
+
+        function renderMonths() {
+            const grid = document.getElementById('months-grid');
+            grid.innerHTML = '';
+            months.forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'month-card';
+                div.innerText = m;
+                div.onclick = () => showMonth(m);
+                grid.appendChild(div);
+            });
+        }
+
+        function addTransaction() {
+            const desc = document.getElementById('desc').value;
+            const val = parseFloat(document.getElementById('val').value);
+            const cat = document.getElementById('cat').value;
+            const type = document.getElementById('type').value;
+            if(!desc || !val) return alert("Preencha tudo!");
+            if(!db[currentMonth]) db[currentMonth] = [];
+            db[currentMonth].push({ id: Date.now(), desc, val, cat, type });
+            localStorage.setItem('flow_db', JSON.stringify(db));
+            renderTransactions();
+            document.getElementById('desc').value = '';
+            document.getElementById('val').value = '';
+        }
+
+        function deleteTransaction(id) {
+            db[currentMonth] = db[currentMonth].filter(t => t.id !== id);
+            localStorage.setItem('flow_db', JSON.stringify(db));
+            renderTransactions();
+        }
+
+        function renderTransactions() {
+            const list = document.getElementById('transaction-list');
+            const data = db[currentMonth] || [];
+            list.innerHTML = '';
+            let tin = 0, tout = 0;
+            data.forEach(t => {
+                const item = document.createElement('div');
+                item.className = 'transaction-item';
+                item.style.borderLeftColor = t.type === 'in' ? 'var(--success)' : 'var(--danger)';
+                item.innerHTML = `
+                    <div><b>${t.desc}</b> <br> <span class="t-cat">${t.cat}</span></div>
+                    <div>
+                        <span style="color:${t.type === 'in' ? 'var(--success)' : 'var(--danger)'}">R$ ${t.val.toFixed(2)}</span>
+                        <button class="btn-del" onclick="deleteTransaction(${t.id})">X</button>
+                    </div>`;
+                list.appendChild(item);
+                t.type === 'in' ? tin += t.val : tout += t.val;
+            });
+            document.getElementById('total-in').innerText = `R$ ${tin.toFixed(2)}`;
+            document.getElementById('total-out').innerText = `R$ ${tout.toFixed(2)}`;
+            document.getElementById('total-balance').innerText = `R$ ${(tin-tout).toFixed(2)}`;
+            updateChart(tin, tout);
+        }
+
+        function updateChart(tin, tout) {
+            const ctx = document.getElementById('financeChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Entradas', 'Gastos'],
+                    datasets: [{ data: [tin || 1, tout], backgroundColor: ['#22c55e', '#ef4444'], borderWidth: 0 }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+    </script>
+</body>
+</html>
